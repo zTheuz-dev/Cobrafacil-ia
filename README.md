@@ -36,7 +36,7 @@ O agente utiliza dados estruturados na pasta [`data/`](./data/):
 
 | Arquivo          | Formato | Descrição                                           |
 | ---------------- | ------- | --------------------------------------------------- |
-| `clientes.csv`   | CSV     | Dados cadastrais do cliente (nome, CNPJ, contato)   |
+| `cliente.csv`    | CSV     | Dados cadastrais do cliente (nome, CNPJ, contato)   |
 | `contrato.csv`   | CSV     | Tipo de contrato, valor mensal e data de vencimento |
 | `financeiro.csv` | CSV     | Status do pagamento (Pago ou Em Aberto)             |
 | `regras.json`    | JSON    | Percentual de multa e juros por dia                 |
@@ -76,11 +76,15 @@ Também são definidos:
 
 O projeto possui um protótipo funcional que:
 
-* Lê os dados via **Pandas**
-* Monta o contexto dinamicamente
-* Calcula dias de atraso com base na data atual
-* Envia as informações para o modelo LLM (modelo local via Ollama)
-* Retorna resposta estruturada de cobrança
+* Lê e junta os dados via **Pandas** (cliente → contrato → financeiro)
+* Permite escolher o cliente na tela
+* Calcula dias de atraso, multa, juros e total **em Python**, antes de chamar o modelo
+* Envia ao modelo (Llama 3.2 local via Ollama) apenas os dados do cliente escolhido, com os valores já calculados
+* O modelo explica a situação em linguagem natural, sem refazer as contas
+
+> **Por que calcular em Python?** Modelos de linguagem pequenos erram contas com frequência. Deixar o cálculo no código garante números corretos e testáveis; o modelo fica só com a explicação.
+
+Os cálculos têm testes automatizados em [`tests/test_calculos.py`](./tests/test_calculos.py).
 
 📁 **Pasta:** [`src/`](./src/)
 
@@ -115,12 +119,40 @@ O projeto inclui um pitch explicando:
 
 ---
 
+## Como rodar
+
+Pré-requisitos: Python 3.10+ e [Ollama](https://ollama.com) instalado.
+
+```bash
+# 1. Baixar o modelo usado pelo projeto
+ollama pull llama3.2:3b-instruct-q4_K_M
+
+# 2. Instalar as dependências
+pip install -r requirements.txt
+
+# 3. Deixar o Ollama rodando (em outro terminal)
+ollama serve
+
+# 4. Abrir o app
+streamlit run src/app.py
+```
+
+Para rodar os testes dos cálculos (não precisa do Ollama):
+
+```bash
+pytest
+```
+
+---
+
 ## Ferramentas Utilizadas
 
 | Categoria                | Ferramentas                    |
 | ------------------------ | ------------------------------ |
 | **LLM Local**            | Ollama + Llama 3.2 3B Instruct |
 | **Desenvolvimento**      | Python + Pandas                |
+| **Interface**            | Streamlit                      |
+| **Testes**               | pytest                         |
 | **Manipulação de Dados** | CSV e JSON                     |
 | **Execução Local**       | Ambiente Python local          |
 
@@ -134,7 +166,7 @@ O projeto inclui um pitch explicando:
 ├── 📄 README.md
 │
 ├── 📁 data/                          
-│   ├── clientes.csv                 
+│   ├── cliente.csv                  
 │   ├── contrato.csv                
 │   ├── financeiro.csv               
 │   └── regras.json                  
@@ -147,7 +179,13 @@ O projeto inclui um pitch explicando:
 │   └── 05-pitch.md                   
 │
 ├── 📁 src/                           
-│   └── app.py                        
+│   ├── app.py              # interface Streamlit e chamada ao Ollama
+│   └── calculos.py         # leitura dos dados e cálculo de multa e juros
+│
+├── 📁 tests/
+│   └── test_calculos.py
+│
+├── 📄 requirements.txt
 │
 └── 📁 assets/                        
     └── ...
@@ -162,6 +200,8 @@ O projeto inclui um pitch explicando:
 3. O cálculo segue regras fixas de multa e juros.
 4. O modelo roda localmente, garantindo baixo custo.
 5. O sistema pode ser expandido para integração futura com ERP ou CRM.
+
+> Projeto desenvolvido a partir do lab **"Bia do Futuro"** da [DIO](https://www.dio.me), adaptado para o tema de controle de inadimplência.
 
 ---
 
